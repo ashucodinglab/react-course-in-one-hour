@@ -1,0 +1,68 @@
+import { useState, useEffect } from 'react'
+import { events } from './events.js'
+import EventCard from './EventCard.jsx'
+
+const categories = ['All', 'Music', 'Tech', 'Food', 'Sport']
+
+export default function App() {
+  const [search, setSearch] = useState('')
+
+  const [category, setCategory] = useState('All')
+  const [interested, setInterested] = useState(
+    () => JSON.parse(localStorage.getItem('interested')) ?? []
+  )
+
+  useEffect(() => {
+    localStorage.setItem('interested', JSON.stringify(interested))
+  }, [interested])
+
+  function toggleInterested(id) {
+    if (interested.includes(id)) {
+      setInterested(interested.filter(x => x !== id))
+    } else {
+      setInterested([...interested, id])
+    }
+  }
+
+  const visible = events.filter(e =>
+    e.title.toLowerCase().includes(search.toLowerCase()) &&
+    (category === 'All' || e.category === category)
+  )
+
+  return (
+    <>
+      <header>
+        <h1>🎟️ EventHub</h1>
+        <p>{interested.length} events on your list</p>
+      </header>
+
+      <input
+        type="search"
+        placeholder="Search events…"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+      />
+
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+        {categories.map(c => (
+          <button key={c} onClick={() => setCategory(c)} style={{ opacity: c === category ? 1 : 0.5 }}>
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
+        {visible.map(e => (
+          <EventCard
+            key={e.id}
+            event={e}
+            isInterested={interested.includes(e.id)}
+            onToggle={toggleInterested}
+          />
+        ))}
+      </section>
+
+      {visible.length === 0 && <p>No events found.</p>}
+    </>
+  )
+}
